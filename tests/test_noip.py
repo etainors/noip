@@ -37,6 +37,22 @@ class SgTest(unittest.TestCase):
         self.assertEqual(add, [('a', '1.1.1.1/32'), ('b', '3.3.3.3/32')])
         self.assertEqual(rev, [('a', '9.9.9.9/32')])    # c 解析不到不動；other 不在監看清單不動
 
+    def test_plan_cidr_owned_by_other_description(self):
+        # mbp 到辦公室，解析出的 IP 已是固定規則「office」：不重複加（AWS 會回 Duplicate），舊的照撤
+        add, rev = sg.plan({'mbp': {'7.7.7.7/32'}}, {'office': {'7.7.7.7/32'}, 'mbp': {'5.5.5.5/32'}})
+        self.assertEqual((add, rev), ([], [('mbp', '5.5.5.5/32')]))
+
+    def test_plan_shared_ip(self):
+        # nas 與 mbp 同在家：規則掛在 nas 名下；nas 換 IP 時，mbp 還在用的舊 IP 不撤
+        add, rev = sg.plan({'nas': {'2.2.2.2/32'}, 'mbp': {'1.1.1.1/32'}}, {'nas': {'1.1.1.1/32'}})
+        self.assertEqual((add, rev), ([('nas', '2.2.2.2/32')], []))
+        # mbp 離開後才撤
+        add, rev = sg.plan({'nas': {'2.2.2.2/32'}, 'mbp': {'3.3.3.3/32'}}, {'nas': {'1.1.1.1/32', '2.2.2.2/32'}})
+        self.assertEqual((add, rev), ([('mbp', '3.3.3.3/32')], [('nas', '1.1.1.1/32')]))
+        # 兩個名稱同時要同一個新 IP：只加一次
+        add, _ = sg.plan({'a': {'4.4.4.4/32'}, 'b': {'4.4.4.4/32'}}, {})
+        self.assertEqual(add, [('a', '4.4.4.4/32')])
+
     def test_run_once_order_and_dry(self):
         conf = {'group_id': 'sg-1', 'port': 22, 'watch': {'a': 'a.ddns.net'}}
         calls = []

@@ -26,7 +26,7 @@ Two independent programs, standard library only:
 
 ## sg.py
 
-Copy `sg.example.json` to `sg.json` and fill in the security group id and `watch` (rule description -> hostname). Rules whose description matches a name are reused and kept in step with the DNS answer: new IPs are added first, then stale ones revoked, so the allow-list never has a gap. Hostnames that do not resolve are left alone. `--once --dry` prints what would change without touching AWS. Create a file named `break` next to the script to stop the loop.
+Copy `sg.example.json` to `sg.json` and fill in the security group id and `watch` (rule description -> hostname). Rules whose description matches a name are reused and kept in step with the DNS answer: new IPs are added first, then stale ones revoked, so the allow-list never has a gap. Hostnames that do not resolve are left alone. A CIDR that already has a rule on the port (for example a fixed office address under another description) is not added again, and a CIDR another watched name still resolves to is not revoked. `--once --dry` prints what would change without touching AWS. Create a file named `break` next to the script to stop the loop.
 
 ## Tests
 

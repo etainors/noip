@@ -33,9 +33,20 @@ def current(gid, port):
     return out
 
 def plan(want, have):
-    '''want / have: {name: {cidr}} -> (要加, 要撤) 兩個 [(name, cidr)]；解析不到（want 為空）的名稱不動'''
-    add = [(n, c) for n, cs in want.items() if cs for c in sorted(cs - have.get(n, set()))]
-    rev = [(n, c) for n, cs in want.items() if cs for c in sorted(have.get(n, set()) - cs)]
+    '''want / have: {name: {cidr}} -> (要加, 要撤) 兩個 [(name, cidr)]；解析不到（want 為空）的名稱不動。
+    SG 同一個 port 每個 CIDR 只能有一條規則：已經存在（不論描述是誰，例如固定的辦公室 IP）就不再加，
+    否則 AWS 回 Duplicate、每輪都失敗；另一個名稱還要用的 CIDR 也不撤，免得把它擋在外面。'''
+    exist = set().union(*have.values())
+    wanted = set().union(*want.values())
+    add, rev = [], []
+    for n, cs in want.items():
+        if not cs:
+            continue
+        for c in sorted(cs - have.get(n, set())):
+            if c not in exist:
+                add.append((n, c))
+                exist.add(c)            # 兩個名稱同時要同一個新 IP 時只加一次
+        rev += [(n, c) for c in sorted(have.get(n, set()) - cs) if c not in wanted]
     return add, rev
 
 def perm(cidr, port, desc=None):
