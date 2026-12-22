@@ -21,7 +21,7 @@ def resolve(domain):
         return []
 
 def aws(*args):
-    return json.loads(subprocess.check_output(['aws', 'ec2', *args]) or '{}')
+    return json.loads(subprocess.check_output(['aws', 'ec2', *args], timeout=60) or '{}')
 
 def current(gid, port):
     '''SG 上這個 port 的規則 -> {Description: {cidr, ...}}'''
@@ -79,7 +79,7 @@ def main(argv=None):
         print(datetime.now(timezone.utc).isoformat(), flush=True)
         try:
             run_once(conf, a.dry)
-        except Exception as e:     # aws 暫時失敗不要讓常駐程式死掉
+        except Exception as e:     # aws 暫時失敗或逾時（TimeoutExpired）不要讓常駐程式死掉
             print('fail', repr(e), flush=True)
         if a.once or os.path.isfile(os.path.join(HERE, 'break')):
             return
